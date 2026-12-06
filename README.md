@@ -14,10 +14,8 @@ A unified installer and updater for the Google Antigravity ecosystem on Linux �
 You can run the installer directly from GitHub without cloning the repository. Simply run the following command in your terminal:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/<USERNAME>/<REPO_NAME>/main/antigravity-installer.sh | bash
+curl -sL https://raw.githubusercontent.com/ZerfyT/antigravity-installer-linux/main/antigravity-installer.sh | bash
 ```
-
-> ⚠️ **Note**: Replace `<USERNAME>` and `<REPO_NAME>` with your actual GitHub username and repository name.
 
 ### 🎛️ Interactive Menu
 

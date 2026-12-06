@@ -177,7 +177,7 @@ echo "  3) Antigravity IDE"
 echo "  4) Install ALL"
 echo "  5) Exit"
 echo ""
-read -p "Enter your choice [1-5]: " choice
+read -p "Enter your choice [1-5]: " choice < /dev/tty
 
 case $choice in
     1)
