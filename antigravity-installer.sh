@@ -27,27 +27,25 @@ done
 # --- Functions ---
 
 scrape_urls() {
-    echo -e "${BLUE}>>> Fetching latest download links from $DOWNLOAD_PAGE...${NC}"
-
-    # Create a temporary file to store the HTML safely
+    echo -e "${BLUE}>>> Fetching latest release info from $DOWNLOAD_PAGE...${NC}"
+    
     TEMP_HTML=$(mktemp)
-
-    # Added --compressed flag to handle gzipped server responses
     curl -sL --compressed "$DOWNLOAD_PAGE" > "$TEMP_HTML"
 
-    # Scrape Desktop App URL
+    # Scrape URLs
     URL_APP=$(grep -oP 'https://storage\.googleapis\.com/antigravity-public/antigravity-hub/[0-9a-zA-Z.-]+/linux-x64/Antigravity\.tar\.gz' "$TEMP_HTML" | head -n 1)
-
-    # Scrape IDE URL
     URL_IDE=$(grep -oP 'https://edgedl\.me\.gvt1\.com/edgedl/release2/[a-zA-Z0-9]+/antigravity/stable/[0-9a-zA-Z.-]+/linux-x64/Antigravity(?:%20| )IDE\.tar\.gz' "$TEMP_HTML" | head -n 1)
 
-    # Clean up the temporary file
     rm -f "$TEMP_HTML"
 
     if [ -z "$URL_APP" ] && [ -z "$URL_IDE" ]; then
-        echo -e "${RED}Error: Could not scrape download links. The page structure may have changed or it relies entirely on JavaScript.${NC}"
+        echo -e "${RED}Error: Could not scrape download links. The page structure may have changed.${NC}"
         exit 1
     fi
+
+    # Extract version numbers (e.g., 2.38.0, 2.9.0) from the URLs
+    VER_APP=$(echo "$URL_APP" | grep -oP 'antigravity-hub/\K[0-9]+\.[0-9]+\.[0-9]+' || echo "unavailable")
+    VER_IDE=$(echo "$URL_IDE" | grep -oP 'stable/\K[0-9]+\.[0-9]+\.[0-9]+' || echo "unavailable")
 }
 
 install_tarball() {
@@ -159,21 +157,23 @@ update_all() {
 
 # --- Main Logic ---
 
-# Check if script is executed as an updater
 if [ "$1" == "update" ] || [ "$1" == "--update" ] || [[ "$0" == *"antigravity-update"* ]]; then
     update_all
 fi
 
-# Standard Installer UI
 echo -e "${GREEN}==========================================${NC}"
 echo -e "${GREEN}   Antigravity Linux Installer (v2.0+)    ${NC}"
 echo -e "${GREEN}==========================================${NC}"
 echo ""
 
+# Fetch URLs and versions before showing the menu
+scrape_urls
+echo ""
+
 echo "Select the products to install:"
-echo "  1) Antigravity 2.0 Desktop App"
-echo "  2) Antigravity CLI"
-echo "  3) Antigravity IDE"
+echo -e "  1) Antigravity 2.0 Desktop App  ${YELLOW}(v${VER_APP})${NC}"
+echo -e "  2) Antigravity CLI              ${YELLOW}(latest via official script)${NC}"
+echo -e "  3) Antigravity IDE              ${YELLOW}(v${VER_IDE})${NC}"
 echo "  4) Install ALL"
 echo "  5) Exit"
 echo ""
@@ -181,7 +181,6 @@ read -p "Enter your choice [1-5]: " choice < /dev/tty
 
 case $choice in
     1)
-        scrape_urls
         install_tarball "$URL_APP" "antigravity" "antigravity" "Antigravity 2.0"
         setup_update_command
         ;;
@@ -190,12 +189,10 @@ case $choice in
         setup_update_command
         ;;
     3)
-        scrape_urls
         install_tarball "$URL_IDE" "antigravity-ide" "antigravity-ide" "Antigravity IDE"
         setup_update_command
         ;;
     4)
-        scrape_urls
         install_tarball "$URL_APP" "antigravity" "antigravity" "Antigravity 2.0"
         install_cli
         install_tarball "$URL_IDE" "antigravity-ide" "antigravity-ide" "Antigravity IDE"
